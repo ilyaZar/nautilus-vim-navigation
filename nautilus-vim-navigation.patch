@@ -1,0 +1,139 @@
+diff --git a/src/nautilus-files-view.c b/src/nautilus-files-view.c
+index 2cede7fb5..1b91e4f0c 100644
+--- a/src/nautilus-files-view.c
++++ b/src/nautilus-files-view.c
+@@ -1247,6 +1247,14 @@ void
+ nautilus_files_view_preview_selection_event (NautilusFilesView *self,
+                                              GtkDirectionType   direction)
+ {
++    g_autolist (NautilusFile) selection = nautilus_files_view_get_selection (self);
++
++    if (selection == NULL)
++    {
++        nautilus_files_view_select_first (self, FALSE);
++        return;
++    }
++
+     nautilus_list_base_preview_selection_event (self->list_base, direction);
+ }
+ 
+diff --git a/src/nautilus-window-slot.c b/src/nautilus-window-slot.c
+index 9822426ba..03f87d0af 100644
+--- a/src/nautilus-window-slot.c
++++ b/src/nautilus-window-slot.c
+@@ -566,6 +566,47 @@ nautilus_window_slot_handle_activate_files (NautilusWindowSlot *self,
+     return TRUE;
+ }
+ 
++static gboolean
++nautilus_window_slot_content_view_has_focus (NautilusWindowSlot *self)
++{
++    GtkRoot *root;
++    GtkWidget *focus;
++
++    if (self->content_view == NULL)
++    {
++        return FALSE;
++    }
++
++    root = gtk_widget_get_root (GTK_WIDGET (self));
++    if (root == NULL)
++    {
++        return FALSE;
++    }
++
++    focus = gtk_root_get_focus (root);
++    if (focus == NULL ||
++        (focus != GTK_WIDGET (self->content_view) &&
++         !gtk_widget_is_ancestor (focus, GTK_WIDGET (self->content_view))))
++    {
++        return FALSE;
++    }
++
++    for (GtkWidget *widget = focus; widget != NULL; widget = gtk_widget_get_parent (widget))
++    {
++        if (GTK_IS_EDITABLE (widget) || GTK_IS_TEXT_VIEW (widget))
++        {
++            return FALSE;
++        }
++
++        if (widget == GTK_WIDGET (self->content_view))
++        {
++            break;
++        }
++    }
++
++    return TRUE;
++}
++
+ gboolean
+ nautilus_window_slot_handle_event (NautilusWindowSlot    *self,
+                                    GtkEventControllerKey *controller,
+@@ -574,11 +615,57 @@ nautilus_window_slot_handle_event (NautilusWindowSlot    *self,
+ {
+     gboolean retval;
+     GAction *action;
++    GdkModifierType modifiers;
+ 
+     retval = FALSE;
+     action = g_action_map_lookup_action (G_ACTION_MAP (self->slot_action_group),
+                                          "search-visible");
+ 
++    modifiers = state & gtk_accelerator_get_default_mod_mask ();
++    if (nautilus_window_slot_content_view_has_focus (self))
++    {
++        if (modifiers == 0)
++        {
++            switch (gdk_keyval_to_lower (keyval))
++            {
++                case GDK_KEY_h:
++                {
++                    nautilus_window_slot_go_up (self);
++                    return GDK_EVENT_STOP;
++                }
++
++                case GDK_KEY_j:
++                {
++                    nautilus_files_view_preview_selection_event (self->content_view,
++                                                                 GTK_DIR_DOWN);
++                    return GDK_EVENT_STOP;
++                }
++
++                case GDK_KEY_k:
++                {
++                    nautilus_files_view_preview_selection_event (self->content_view,
++                                                                 GTK_DIR_UP);
++                    return GDK_EVENT_STOP;
++                }
++
++                case GDK_KEY_l:
++                {
++                    nautilus_files_view_activate_selection (self->content_view, 0);
++                    return GDK_EVENT_STOP;
++                }
++
++                default:
++                    break;
++            }
++        }
++
++        if ((modifiers & ~GDK_SHIFT_MASK) == 0 &&
++            g_unichar_isprint (gdk_keyval_to_unicode (keyval)))
++        {
++            return GDK_EVENT_STOP;
++        }
++    }
++
+     if (keyval == GDK_KEY_Escape ||
+         keyval == GDK_KEY_BackSpace)
+     {
+@@ -1371,7 +1458,7 @@ nautilus_window_slot_init (NautilusWindowSlot *self)
+     ADD_SHORTCUT_FOR_ACTION_WITH_ARGS (self->shortcuts,
+                                        "slot.open-location", "Favorites",
+                                        "s", SCHEME_STARRED ":///");
+-    ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.focus-search", "<control>f|Search");
++    ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.focus-search", "<control>f|<control>g|Search");
+     ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.search-global", "<control><shift>f");
+     ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.reload", "F5|<ctrl>r|Refresh|Reload");
+     ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.stop", "Stop");
+
