@@ -4,7 +4,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 UPSTREAM_VERSION="50.2.2-1"
-CUSTOM_VERSION="50.2.2-1.2"
+PACKAGE_NAME="nautilus-vim-navigation"
+CUSTOM_VERSION="50.2.2-1"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/nautilus-setup"
 PACKAGE_CACHE="$CACHE_ROOT/packages"
 BUILD_DIR=""
@@ -58,7 +59,7 @@ trap cleanup EXIT
 printf '\n%b=== Nautilus Vim Navigation Setup ===%b\n' "$CYAN" "$NC"
 printf 'Source:   %s\n' "$SCRIPT_DIR"
 printf 'Baseline: nautilus %s\n' "$UPSTREAM_VERSION"
-printf 'Package:  nautilus %s\n\n' "$CUSTOM_VERSION"
+printf 'Package:  %s %s\n\n' "$PACKAGE_NAME" "$CUSTOM_VERSION"
 
 if [[ "$EUID" -eq 0 ]]; then
   error "Run this setup as the regular desktop user"
@@ -86,7 +87,6 @@ sudo pacman -S --needed --noconfirm \
   base-devel \
   appstream \
   blueprint-compiler \
-  gi-docgen \
   git \
   glib2-devel \
   gobject-introspection \
@@ -109,7 +109,7 @@ info "Building the patched package and running the upstream test suite"
 
 mapfile -t package_candidates < <(
   find "$BUILD_DIR" -maxdepth 1 -type f \
-    -name "nautilus-$CUSTOM_VERSION-x86_64.pkg.tar.*" -print
+    -name "$PACKAGE_NAME-$CUSTOM_VERSION-x86_64.pkg.tar.*" -print
 )
 if [[ "${#package_candidates[@]}" -ne 1 ]]; then
   error "Expected exactly one Nautilus package, found ${#package_candidates[@]}"
@@ -118,12 +118,17 @@ fi
 package_path="${package_candidates[0]}"
 
 if ! bsdtar -xOf "$package_path" .PKGINFO |
+     grep -Fxq "pkgname = $PACKAGE_NAME"; then
+  error "Built package name does not match $PACKAGE_NAME"
+  exit 1
+fi
+if ! bsdtar -xOf "$package_path" .PKGINFO |
      grep -Fxq "pkgver = $CUSTOM_VERSION"; then
   error "Built package metadata does not match $CUSTOM_VERSION"
   exit 1
 fi
 if ! bsdtar -tf "$package_path" |
-     grep -Fxq 'usr/share/doc/nautilus/nautilus-vim-navigation.patch'; then
+     grep -Fxq "usr/share/doc/$PACKAGE_NAME/nautilus-vim-navigation.patch"; then
   error "Built package does not contain the patch marker"
   exit 1
 fi
@@ -132,13 +137,13 @@ cached_package="$PACKAGE_CACHE/$(basename "$package_path")"
 install -m 0644 "$package_path" "$cached_package"
 
 info "Installing the patched Nautilus package"
-sudo pacman -U --noconfirm "$cached_package"
+sudo pacman -U --noconfirm --ask=4 "$cached_package"
 
 if ! install_verify; then
   error "Installed package did not pass verification"
   exit 1
 fi
 
-ok "Installed Nautilus $CUSTOM_VERSION with Vim navigation"
+ok "Installed $PACKAGE_NAME $CUSTOM_VERSION"
 warn "Close and reopen Nautilus to load the new executable"
 info "User files and Nautilus preferences were left untouched"

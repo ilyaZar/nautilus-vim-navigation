@@ -1,19 +1,13 @@
-# Maintainer: Fabian Bornschein <fabiscafe@archlinux.org>
-# Maintainer: Jan Alexander Steffens (heftig) <heftig@archlinux.org>
-# Contributor: Jan de Groot <jgc@archlinux.org>
+# Maintainer: Ilya Zarubin <36898027+ilyaZar at users dot noreply dot github dot com>
 
-pkgbase=nautilus
-pkgname=(
-  nautilus
-  libnautilus-extension
-  libnautilus-extension-docs
-)
+pkgname=nautilus-vim-navigation
 pkgver=50.2.2
-pkgrel=1.2
-pkgdesc="Default file manager for GNOME"
-url="https://apps.gnome.org/Nautilus/"
+pkgrel=1
+pkgdesc="GNOME Files with Vim-style navigation for Vim, Neovim, and nvim users"
+url="https://github.com/ilyaZar/nautilus-vim-navigation"
 arch=(x86_64)
 license=(GPL-3.0-or-later)
+groups=(gnome)
 depends=(
   cairo
   dconf
@@ -35,6 +29,7 @@ depends=(
   libadwaita
   libcloudproviders
   libgcc
+  libnautilus-extension.so
   libportal
   libportal-gtk4
   libx11
@@ -47,7 +42,6 @@ depends=(
 makedepends=(
   appstream
   blueprint-compiler
-  gi-docgen
   git
   glib2-devel
   gobject-introspection
@@ -57,6 +51,8 @@ checkdepends=(
   python-gobject
   weston
 )
+provides=("nautilus=$pkgver")
+conflicts=(nautilus)
 source=(
   "git+https://gitlab.gnome.org/GNOME/nautilus.git#tag=${pkgver/[a-z]/.&}"
   nautilus-vim-navigation.patch
@@ -64,10 +60,6 @@ source=(
 b2sums=(
   'c748bfc248eea9ca9ee7fa4f61393fc551d0591fa3da3eca2ce507eb0b5bcfa0a72dacd4826f3b3e363f9fa11ccd14d73f73f51e4f9aae54461a0728236573df'
   '1952e083fc464038a4591205a38ace4ff7e6b62967da3d30ace694b2b88dc6721dc38d2771515b6a7b831576ac6e8ae8193c7cfd2f164d4985dbdb63012ae1a9'
-)
-validpgpkeys=(
-  6B211753AC950672287226800538577822AE4B17
-  550660707A6F40376B9B9F8D504A78811E6160CC
 )
 
 prepare() {
@@ -78,7 +70,7 @@ prepare() {
 
 build() {
   local meson_options=(
-    -D docs=true
+    -D docs=false
     -D packagekit=false
     -D selinux=false
   )
@@ -102,53 +94,18 @@ check() (
   meson test -C build --print-errorlogs
 )
 
-_pick() {
-  local p="$1" f d
-  shift
-  for f; do
-    d="$srcdir/$p/${f#$pkgdir/}"
-    mkdir -p "$(dirname "$d")"
-    mv "$f" "$d"
-    rmdir -p --ignore-fail-on-non-empty "$(dirname "$f")"
-  done
-}
-
-package_nautilus() {
-  depends+=(libnautilus-extension.so)
-  groups=(gnome)
-  provides=(nautilus-vim-navigation)
-
+package() {
   meson install -C build --destdir "$pkgdir"
 
-  cd "$pkgdir"
-
-  _pick libne usr/include
-  _pick libne usr/lib/{girepository-1.0,libnautilus-extension*,pkgconfig}
-  _pick libne usr/share/gir-1.0
-
-  _pick ldocs usr/share/doc
+  rm -r "$pkgdir/usr/include/nautilus"
+  rmdir "$pkgdir/usr/include"
+  rm -r "$pkgdir/usr/lib/girepository-1.0"
+  rm -f "$pkgdir/usr/lib/libnautilus-extension.so"*
+  rm -r "$pkgdir/usr/lib/pkgconfig"
+  rm -r "$pkgdir/usr/share/gir-1.0"
 
   install -Dm644 "$srcdir/nautilus-vim-navigation.patch" \
-    "$pkgdir/usr/share/doc/nautilus/nautilus-vim-navigation.patch"
-}
-
-package_libnautilus-extension() {
-  pkgdesc="Extension interface for Nautilus"
-  depends=(
-    glib2
-    glibc
-    libgcc
-  )
-  provides=(libnautilus-extension.so)
-
-  mv libne/* "$pkgdir"
-}
-
-package_libnautilus-extension-docs() {
-  pkgdesc="Extension interface for Nautilus (documentation)"
-  depends=()
-
-  mv ldocs/* "$pkgdir"
+    "$pkgdir/usr/share/doc/$pkgname/nautilus-vim-navigation.patch"
 }
 
 # vim:set sw=2 sts=-1 et:

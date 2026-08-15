@@ -1,12 +1,37 @@
-# Nautilus Setup
+# Nautilus Vim Navigation
 
-Build and install the official Arch Nautilus package with a small,
-focus-aware Vim navigation patch.
+Vim-style navigation for GNOME Files. This patched package replaces the
+official Arch `nautilus` package without changing preferences or user files.
+
+## Install
+
+Omarchy or `yay`:
+
+```bash
+yay -S nautilus-vim-navigation
+```
+
+`paru`:
+
+```bash
+paru -S nautilus-vim-navigation
+```
+
+Build and install with `pacman`:
+
+```bash
+git clone https://github.com/ilyaZar/nautilus-vim-navigation.git
+cd nautilus-vim-navigation
+makepkg -s
+sudo pacman -U nautilus-vim-navigation-[0-9]*-x86_64.pkg.tar.zst
+```
+
+Close and reopen Nautilus after installation.
+
+The current `omarchy pkg aur add` command cannot confirm replacement of the
+official Nautilus package. On Omarchy, use the `yay` command above.
 
 ## Keys
-
-The plain keys apply only while the main file view has focus. The pane
-shortcuts work from the sidebar or file view.
 
 | Key      | Action                    |
 |----------|---------------------------|
@@ -14,70 +39,18 @@ shortcuts work from the sidebar or file view.
 | `k`      | Move selection up         |
 | `h`      | Open the parent directory |
 | `l`      | Open the selected item    |
-| `Ctrl+F` | Focus search              |
-| `Ctrl+G` | Focus the location entry  |
+| `Ctrl+F` | Search                    |
+| `Ctrl+G` | Edit the location         |
 | `Ctrl+H` | Focus the sidebar         |
-| `Ctrl+L` | Focus the main file view  |
+| `Ctrl+L` | Focus the file view       |
 
-Printable keys no longer start search from the file view. Search, location,
-rename, create-folder, and other text fields retain normal typing.
+Typing in rename, search, location, and other text fields works normally.
 
-## Install
-
-Run through the workflow catalog:
+## Restore official Nautilus
 
 ```bash
-workflow run --host "$(hostname)" --install nautilus
+sudo pacman -S nautilus
 ```
 
-Or run the setup directly:
-
-```bash
-./setup.sh
-```
-
-The build uses the exact official Arch source and runs its complete test
-suite. Temporary sources stay below `~/.cache/nautilus-setup`, outside
-Syncthing.
-
-Close and reopen Nautilus after installation if it was already running.
-
-## Verify
-
-```bash
-./setup_installation_management.sh
-pacman -Q nautilus
-```
-
-The verifier requires both the custom package version and an installed copy
-of the exact source patch.
-
-## Restore the official package
-
-```bash
-workflow run --host "$(hostname)" --remove nautilus
-```
-
-Or run:
-
-```bash
-./setup_removal.sh
-```
-
-Removal replaces the custom package with the current official Arch package.
-Nautilus preferences and user files are not removed.
-
-## Upgrade
-
-When Arch publishes a new Nautilus package:
-
-1. Copy its official `PKGBUILD` into this directory.
-2. Set the custom `pkgrel` to the official release plus `.1`.
-3. Reapply and adjust `nautilus-vim-navigation.patch` against the new tag.
-4. Add the patch to `source`, update both BLAKE2 sums, and retain the marker.
-5. Update the expected versions in `PKGBUILD` and the setup scripts.
-6. Run `./setup.sh`; do not skip the upstream test suite.
-
-The setup refuses to build when its recorded Arch baseline no longer matches
-the repository version. This prevents an old patched package from silently
-downgrading a newer system.
+The packaging and setup metadata is 0BSD. The Nautilus patch follows Nautilus
+under GPL-3.0-or-later.

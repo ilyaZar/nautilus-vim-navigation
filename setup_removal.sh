@@ -2,7 +2,8 @@
 
 set -euo pipefail
 
-MARKER="/usr/share/doc/nautilus/nautilus-vim-navigation.patch"
+CUSTOM_PACKAGE="nautilus-vim-navigation"
+MARKER="/usr/share/doc/$CUSTOM_PACKAGE/nautilus-vim-navigation.patch"
 
 GREEN='\033[0;32m'
 RED='\033[0;31m'
@@ -30,22 +31,23 @@ install_remove() {
     return 1
   fi
 
-  if [[ ! -e "$MARKER" ]]; then
+  if ! pacman -Q "$CUSTOM_PACKAGE" >/dev/null 2>&1; then
     ok "Official Nautilus is already in use"
     return 0
   fi
 
-  installed_version="$(pacman -Q nautilus 2>/dev/null | awk '{print $2}')"
+  installed_version="$(pacman -Q "$CUSTOM_PACKAGE" 2>/dev/null | awk '{print $2}')"
   repository_version="$(
     LC_ALL=C pacman -Si nautilus 2>/dev/null |
       awk '$1 == "Version" { print $3; exit }'
   )"
 
   info "Replacing custom Nautilus $installed_version with official $repository_version"
-  sudo pacman -S --noconfirm nautilus
+  sudo pacman -S --noconfirm --ask=4 nautilus
 
   installed_version="$(pacman -Q nautilus 2>/dev/null | awk '{print $2}')"
-  if [[ "$installed_version" != "$repository_version" || -e "$MARKER" ]]; then
+  if pacman -Q "$CUSTOM_PACKAGE" >/dev/null 2>&1 ||
+     [[ "$installed_version" != "$repository_version" || -e "$MARKER" ]]; then
     error "Official Nautilus restoration could not be verified"
     return 1
   fi
