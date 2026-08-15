@@ -1,5 +1,5 @@
 diff --git a/src/nautilus-files-view.c b/src/nautilus-files-view.c
-index 2cede7fb5..1b91e4f0c 100644
+index 2cede7f..1b91e4f 100644
 --- a/src/nautilus-files-view.c
 +++ b/src/nautilus-files-view.c
 @@ -1247,6 +1247,14 @@ void
@@ -17,8 +17,52 @@ index 2cede7fb5..1b91e4f0c 100644
      nautilus_list_base_preview_selection_event (self->list_base, direction);
  }
  
+diff --git a/src/nautilus-sidebar.c b/src/nautilus-sidebar.c
+index c9bd4a6..432800b 100644
+--- a/src/nautilus-sidebar.c
++++ b/src/nautilus-sidebar.c
+@@ -4181,6 +4181,14 @@ out:
+     g_object_notify_by_pspec (G_OBJECT (sidebar), properties[PROP_LOCATION]);
+ }
+
++gboolean
++nautilus_sidebar_focus (NautilusSidebar *sidebar)
++{
++    g_return_val_if_fail (NAUTILUS_IS_PLACES_SIDEBAR (sidebar), FALSE);
++
++    return gtk_widget_grab_focus (sidebar->list_box);
++}
++
+ /*
+  * nautilus_sidebar_get_location:
+  * @sidebar: a places sidebar
+diff --git a/src/nautilus-sidebar.h b/src/nautilus-sidebar.h
+index 112d96a..a1d6f78 100644
+--- a/src/nautilus-sidebar.h
++++ b/src/nautilus-sidebar.h
+@@ -29,6 +29,7 @@ void               nautilus_sidebar_set_open_flags             (NautilusSidebar
+ GFile *            nautilus_sidebar_get_location               (NautilusSidebar   *sidebar);
+ void               nautilus_sidebar_set_location               (NautilusSidebar   *sidebar,
+                                                                   GFile              *location);
++gboolean           nautilus_sidebar_focus                      (NautilusSidebar   *sidebar);
+
+ GFile *            nautilus_sidebar_get_nth_bookmark           (NautilusSidebar   *sidebar,
+                                                                   int                 n);
+diff --git a/src/nautilus-toolbar.c b/src/nautilus-toolbar.c
+index a20b99d..3bb09f3 100644
+--- a/src/nautilus-toolbar.c
++++ b/src/nautilus-toolbar.c
+@@ -271,7 +271,7 @@ nautilus_toolbar_init (NautilusToolbar *self)
+                                                gtk_shortcut_new (gtk_shortcut_trigger_parse_string ((trigger)), \
+                                                                  gtk_named_action_new ((action)))))
+
+-    ADD_SHORTCUT_FOR_ACTION (shortcuts, "toolbar.edit-location", "<control>l|Go|OpenURL");
++    ADD_SHORTCUT_FOR_ACTION (shortcuts, "toolbar.edit-location", "<control>g|Go|OpenURL");
+     ADD_SHORTCUT_FOR_ACTION (shortcuts, "toolbar.prompt-root-location", "slash|KP_Divide");
+     /* Support keyboard layouts which have a dead tilde key but not a tilde key. */
+     ADD_SHORTCUT_FOR_ACTION (shortcuts, "toolbar.prompt-home-location", "asciitilde|dead_tilde");
 diff --git a/src/nautilus-window-slot.c b/src/nautilus-window-slot.c
-index 9822426ba..03f87d0af 100644
+index 9822426..526bbe3 100644
 --- a/src/nautilus-window-slot.c
 +++ b/src/nautilus-window-slot.c
 @@ -566,6 +566,47 @@ nautilus_window_slot_handle_activate_files (NautilusWindowSlot *self,
@@ -127,13 +171,117 @@ index 9822426ba..03f87d0af 100644
      if (keyval == GDK_KEY_Escape ||
          keyval == GDK_KEY_BackSpace)
      {
-@@ -1371,7 +1458,7 @@ nautilus_window_slot_init (NautilusWindowSlot *self)
-     ADD_SHORTCUT_FOR_ACTION_WITH_ARGS (self->shortcuts,
-                                        "slot.open-location", "Favorites",
-                                        "s", SCHEME_STARRED ":///");
--    ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.focus-search", "<control>f|Search");
-+    ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.focus-search", "<control>f|<control>g|Search");
-     ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.search-global", "<control><shift>f");
-     ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.reload", "F5|<ctrl>r|Refresh|Reload");
-     ADD_SHORTCUT_FOR_ACTION (self->shortcuts, "slot.stop", "Stop");
+@@ -3059,6 +3146,17 @@ nautilus_window_slot_get_current_view (NautilusWindowSlot *self)
+     return self->content_view;
+ }
 
++gboolean
++nautilus_window_slot_focus_content_view (NautilusWindowSlot *self)
++{
++    if (self->content_view == NULL)
++    {
++        return FALSE;
++    }
++
++    return gtk_widget_grab_focus (GTK_WIDGET (self->content_view));
++}
++
+ NautilusBookmark *
+ nautilus_window_slot_get_bookmark (NautilusWindowSlot *self)
+ {
+diff --git a/src/nautilus-window-slot.h b/src/nautilus-window-slot.h
+index c692258..aac4f9e 100644
+--- a/src/nautilus-window-slot.h
++++ b/src/nautilus-window-slot.h
+@@ -117,6 +117,7 @@ NautilusQueryEditor *nautilus_window_slot_get_query_editor (NautilusWindowSlot *
+
+ /* Only used by slot-dnd */
+ NautilusFilesView*  nautilus_window_slot_get_current_view  (NautilusWindowSlot *slot);
++gboolean            nautilus_window_slot_focus_content_view (NautilusWindowSlot *slot);
+
+ void nautilus_window_slot_back_or_forward                  (NautilusWindowSlot *slot,
+                                                             gboolean            back,
+diff --git a/src/nautilus-window.c b/src/nautilus-window.c
+index c122c42..d7ba532 100644
+--- a/src/nautilus-window.c
++++ b/src/nautilus-window.c
+@@ -1378,6 +1378,66 @@ nautilus_window_realize (GtkWidget *widget)
+     update_cursor (NAUTILUS_WINDOW (widget));
+ }
+
++static gboolean
++nautilus_window_key_capture (GtkEventControllerKey *controller,
++                             unsigned int           keyval,
++                             unsigned int           keycode,
++                             GdkModifierType        state,
++                             gpointer               user_data)
++{
++    GtkWidget *focus;
++    NautilusWindow *window;
++    GdkModifierType modifiers;
++
++    window = NAUTILUS_WINDOW (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller)));
++    modifiers = state & gtk_accelerator_get_default_mod_mask ();
++
++    if (modifiers != GDK_CONTROL_MASK)
++    {
++        return GDK_EVENT_PROPAGATE;
++    }
++
++    focus = gtk_root_get_focus (GTK_ROOT (window));
++    for (GtkWidget *widget = focus; widget != NULL; widget = gtk_widget_get_parent (widget))
++    {
++        if (GTK_IS_EDITABLE (widget) || GTK_IS_TEXT_VIEW (widget))
++        {
++            return GDK_EVENT_PROPAGATE;
++        }
++    }
++
++    switch (gdk_keyval_to_lower (keyval))
++    {
++        case GDK_KEY_h:
++        {
++            adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->split_view), TRUE);
++            return nautilus_sidebar_focus (window->places_sidebar)
++                   ? GDK_EVENT_STOP
++                   : GDK_EVENT_PROPAGATE;
++        }
++
++        case GDK_KEY_l:
++        {
++            if (window->active_slot == NULL)
++            {
++                return GDK_EVENT_PROPAGATE;
++            }
++
++            if (adw_overlay_split_view_get_collapsed (ADW_OVERLAY_SPLIT_VIEW (window->split_view)))
++            {
++                adw_overlay_split_view_set_show_sidebar (ADW_OVERLAY_SPLIT_VIEW (window->split_view), FALSE);
++            }
++
++            return nautilus_window_slot_focus_content_view (window->active_slot)
++                   ? GDK_EVENT_STOP
++                   : GDK_EVENT_PROPAGATE;
++        }
++
++        default:
++            return GDK_EVENT_PROPAGATE;
++    }
++}
++
+ static gboolean
+ nautilus_window_key_bubble (GtkEventControllerKey *controller,
+                             unsigned int           keyval,
+@@ -1613,6 +1673,12 @@ nautilus_window_init (NautilusWindow *window)
+     g_signal_connect (controller, "pressed",
+                       G_CALLBACK (on_click_gesture_pressed), NULL);
+
++    controller = gtk_event_controller_key_new ();
++    gtk_widget_add_controller (GTK_WIDGET (window), controller);
++    gtk_event_controller_set_propagation_phase (controller, GTK_PHASE_CAPTURE);
++    g_signal_connect (controller, "key-pressed",
++                      G_CALLBACK (nautilus_window_key_capture), NULL);
++
+     controller = gtk_event_controller_key_new ();
+     gtk_widget_add_controller (GTK_WIDGET (window), controller);
+     gtk_event_controller_set_propagation_phase (controller, GTK_PHASE_BUBBLE);

@@ -4,7 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 UPSTREAM_VERSION="50.2.2-1"
-CUSTOM_VERSION="50.2.2-1.1"
+CUSTOM_VERSION="50.2.2-1.2"
 CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/nautilus-setup"
 PACKAGE_CACHE="$CACHE_ROOT/packages"
 BUILD_DIR=""

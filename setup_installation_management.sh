@@ -3,7 +3,7 @@
 set -euo pipefail
 
 NAUTILUS_SETUP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-NAUTILUS_SETUP_VERSION="50.2.2-1.1"
+NAUTILUS_SETUP_VERSION="50.2.2-1.2"
 NAUTILUS_SETUP_MARKER="/usr/share/doc/nautilus/nautilus-vim-navigation.patch"
 
 install_verify() {

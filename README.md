@@ -5,16 +5,19 @@ focus-aware Vim navigation patch.
 
 ## Keys
 
-These keys apply only while the main file view has focus:
+The plain keys apply only while the main file view has focus. The pane
+shortcuts work from the sidebar or file view.
 
-| Key      | Action                         |
-|----------|--------------------------------|
-| `j`      | Move selection down            |
-| `k`      | Move selection up              |
-| `h`      | Open the parent directory      |
-| `l`      | Open the selected item         |
-| `Ctrl+G` | Focus search                   |
-| `Ctrl+L` | Focus the normal location entry |
+| Key      | Action                    |
+|----------|---------------------------|
+| `j`      | Move selection down       |
+| `k`      | Move selection up         |
+| `h`      | Open the parent directory |
+| `l`      | Open the selected item    |
+| `Ctrl+F` | Focus search              |
+| `Ctrl+G` | Focus the location entry  |
+| `Ctrl+H` | Focus the sidebar         |
+| `Ctrl+L` | Focus the main file view  |
 
 Printable keys no longer start search from the file view. Search, location,
 rename, create-folder, and other text fields retain normal typing.

@@ -9,7 +9,7 @@ pkgname=(
   libnautilus-extension-docs
 )
 pkgver=50.2.2
-pkgrel=1.1
+pkgrel=1.2
 pkgdesc="Default file manager for GNOME"
 url="https://apps.gnome.org/Nautilus/"
 arch=(x86_64)
@@ -63,7 +63,7 @@ source=(
 )
 b2sums=(
   'c748bfc248eea9ca9ee7fa4f61393fc551d0591fa3da3eca2ce507eb0b5bcfa0a72dacd4826f3b3e363f9fa11ccd14d73f73f51e4f9aae54461a0728236573df'
-  '7cd545307c7e7c690edc9b9d879fab42128cbc6fc939410fa860a354c1f696e54be88e57dcbb7efb70a3ae68b1806b5940862ca365d960d61654eed0169c086f'
+  '1952e083fc464038a4591205a38ace4ff7e6b62967da3d30ace694b2b88dc6721dc38d2771515b6a7b831576ac6e8ae8193c7cfd2f164d4985dbdb63012ae1a9'
 )
 validpgpkeys=(
   6B211753AC950672287226800538577822AE4B17
