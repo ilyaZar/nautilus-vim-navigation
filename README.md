@@ -1,5 +1,8 @@
 # Nautilus Vim Navigation
 
+> Obsolete on Omarchy 4.6+: Folio replaces Nautilus on every install, and the
+> workflow routes folders to Yazi (`apps/yazi-setup`). Kept for 4.5 hosts.
+
 Vim-style navigation for GNOME Files. This patched package replaces the
 official Arch `nautilus` package without changing preferences or user files.
 
